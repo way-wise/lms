@@ -9,7 +9,7 @@
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <x-card class="p-6 sm:p-8">
             <p class="mb-6 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
-                {{ __('No email is sent. Share the email and password with the new admin yourself — they can change the password from their Profile page.') }}
+                {{ __('The new admin will be emailed their login email and this password, with a reminder to change the password after they log in.') }}
             </p>
 
             <form method="POST" action="{{ route('admin.admins.store') }}" class="space-y-6">
