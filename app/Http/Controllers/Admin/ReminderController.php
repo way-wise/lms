@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\SendReminderRequest;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Reminder;
+use App\Models\User;
 use App\Notifications\LearnerReminder;
 use App\UserRole;
 use Illuminate\Database\Eloquent\Collection;
@@ -39,9 +40,14 @@ class ReminderController extends Controller
 
         $course = $courses->firstWhere('id', $request->integer('course')) ?? $courses->first();
 
-        $quietDays = max(1, min(self::MAX_QUIET_DAYS, $request->integer('days', self::DEFAULT_QUIET_DAYS)));
+        $quietDays = max(0, min(self::MAX_QUIET_DAYS, $request->integer('days', self::DEFAULT_QUIET_DAYS)));
 
-        $laggingEnrollments = $course ? $this->laggingEnrollments($course, $quietDays) : new Collection;
+        $unfinishedEnrollments = $course ? $this->unfinishedEnrollments($course) : new Collection;
+        $cutoff = now()->subDays($quietDays);
+        $laggingEnrollments = $unfinishedEnrollments
+            ->filter(fn (Enrollment $enrollment): bool => $this->lastSeenAt($enrollment)->lte($cutoff))
+            ->sortBy(fn (Enrollment $enrollment) => $this->lastSeenAt($enrollment))
+            ->values();
 
         $lastRemindedAt = DB::table('reminder_recipients')
             ->join('reminders', 'reminders.id', '=', 'reminder_recipients.reminder_id')
@@ -58,6 +64,7 @@ class ReminderController extends Controller
             'quietDays' => $quietDays,
             'laggingEnrollments' => $laggingEnrollments,
             'lastRemindedAt' => $lastRemindedAt,
+            'excluded' => $course ? $this->excludedCounts($course, $unfinishedEnrollments->count() - $laggingEnrollments->count()) : [],
             'recentReminders' => Reminder::with(['course:id,title', 'sender:id,name'])->latest()->take(5)->get(),
         ]);
     }
@@ -132,15 +139,12 @@ class ReminderController extends Controller
     }
 
     /**
-     * Unfinished enrollments of set-up learners with no answer in the last $quietDays days.
-     * A learner who never answered is measured from the day they enrolled.
+     * Unfinished enrollments of learners who have set up their account.
      *
      * @return Collection<int, Enrollment>
      */
-    private function laggingEnrollments(Course $course, int $quietDays): Collection
+    private function unfinishedEnrollments(Course $course): Collection
     {
-        $cutoff = now()->subDays($quietDays);
-
         return $course->enrollments()
             ->whereNull('completed_at')
             ->whereHas('user', function ($query): void {
@@ -149,10 +153,29 @@ class ReminderController extends Controller
             })
             ->with(['user', 'course', 'submissions.courseDay:id,day_number'])
             ->withMax('submissions as last_answer_at', 'created_at')
-            ->get()
-            ->filter(fn (Enrollment $enrollment): bool => $this->lastSeenAt($enrollment)->lte($cutoff))
-            ->sortBy(fn (Enrollment $enrollment) => $this->lastSeenAt($enrollment))
-            ->values();
+            ->get();
+    }
+
+    /**
+     * Why the other learners are not in the list, so an empty list explains itself.
+     *
+     * @return array{recently_active: int, finished: int, not_opened: int, pending: int}
+     */
+    private function excludedCounts(Course $course, int $recentlyActive): array
+    {
+        $learners = User::query()->where('role', UserRole::Learner);
+        $isPending = fn ($query) => $query->whereNotNull('invited_at')->whereNull('email_verified_at');
+
+        return [
+            'recently_active' => $recentlyActive,
+            'finished' => $course->enrollments()->whereNotNull('completed_at')
+                ->whereHas('user', fn ($query) => $query->where('role', UserRole::Learner))->count(),
+            'not_opened' => (clone $learners)
+                ->whereNot($isPending)
+                ->whereDoesntHave('enrollments', fn ($query) => $query->where('course_id', $course->id))
+                ->count(),
+            'pending' => (clone $learners)->where($isPending)->count(),
+        ];
     }
 
     private function lastSeenAt(Enrollment $enrollment): Carbon

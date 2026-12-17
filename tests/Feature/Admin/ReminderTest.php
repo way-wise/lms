@@ -69,6 +69,24 @@ class ReminderTest extends TestCase
             ->assertDontSee('Pending Learner');
     }
 
+    public function test_empty_list_explains_who_was_left_out_and_zero_days_lists_everyone_unfinished(): void
+    {
+        $this->learnerQuietFor(0, 'Busy Learner');
+        User::factory()->unverified()->create(['invited_at' => now()]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.reminders.create', ['course' => $this->course->id, 'days' => 3]))
+            ->assertOk()
+            ->assertSee('0 lagging learners')
+            ->assertSee("Not listed: 1 answered in the last 3 days · 1 hasn't accepted the invitation")
+            ->assertDontSee('Busy Learner');
+
+        $this->get(route('admin.reminders.create', ['course' => $this->course->id, 'days' => 0]))
+            ->assertOk()
+            ->assertSee('1 lagging learner')
+            ->assertSee('Busy Learner');
+    }
+
     public function test_admin_sends_a_personalized_reminder_to_selected_learners_only(): void
     {
         Notification::fake();

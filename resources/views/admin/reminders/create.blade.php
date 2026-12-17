@@ -27,12 +27,13 @@
                     <div>
                         <x-input-label for="days" :value="__('No answer for at least')" />
                         <div class="mt-1 flex items-center gap-2">
-                            <x-text-input id="days" name="days" type="number" min="1" max="{{ \App\Http\Controllers\Admin\ReminderController::MAX_QUIET_DAYS }}" class="w-24 text-sm" :value="$quietDays" />
+                            <x-text-input id="days" name="days" type="number" min="0" max="{{ \App\Http\Controllers\Admin\ReminderController::MAX_QUIET_DAYS }}" class="w-24 text-sm" :value="$quietDays" />
                             <span class="text-sm text-slate-500">{{ __('days') }}</span>
                         </div>
                     </div>
                     <x-secondary-button type="submit">{{ __('Find learners') }}</x-secondary-button>
                 </form>
+                <p class="mt-3 text-xs text-slate-500">{{ __('Use 0 days to list everyone who has not finished the course yet.') }}</p>
             </x-card>
 
             <form method="POST" action="{{ route('admin.reminders.store') }}"
@@ -45,7 +46,17 @@
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
                         <div>
                             <h2 class="font-semibold text-slate-900">{{ trans_choice(':count lagging learner|:count lagging learners', $laggingEnrollments->count(), ['count' => $laggingEnrollments->count()]) }}</h2>
-                            <p class="text-xs text-slate-500">{{ __('Invited learners who have not set a password yet are not listed.') }}</p>
+                            @php
+                                $excludedParts = array_filter([
+                                    $excluded['recently_active'] ? trans_choice(':count answered in the last :days days|:count answered in the last :days days', $excluded['recently_active'], ['count' => $excluded['recently_active'], 'days' => $quietDays]) : null,
+                                    $excluded['finished'] ? __(':count finished the course', ['count' => $excluded['finished']]) : null,
+                                    $excluded['pending'] ? trans_choice(":count hasn't accepted the invitation|:count haven't accepted the invitation", $excluded['pending'], ['count' => $excluded['pending']]) : null,
+                                    $excluded['not_opened'] ? trans_choice(":count hasn't logged in to open the course|:count haven't logged in to open the course", $excluded['not_opened'], ['count' => $excluded['not_opened']]) : null,
+                                ]);
+                            @endphp
+                            @if ($excludedParts)
+                                <p class="text-xs text-slate-500">{{ __('Not listed:') }} {{ implode(' · ', $excludedParts) }}</p>
+                            @endif
                         </div>
                         @if ($laggingEnrollments->isNotEmpty())
                             <label class="flex items-center gap-2 text-sm text-slate-600">
@@ -61,6 +72,9 @@
                         <div class="px-6 py-12 text-center">
                             <p class="font-medium text-slate-900">{{ __('Everyone is on track 🎉') }}</p>
                             <p class="mt-1 text-sm text-slate-500">{{ __('No learner in this course has been quiet for :days days or more.', ['days' => $quietDays]) }}</p>
+                            @if ($quietDays > 0 && $excluded['recently_active'] > 0)
+                                <a href="{{ route('admin.reminders.create', ['course' => $course->id, 'days' => 0]) }}" class="mt-3 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-500">{{ __('Show everyone who hasn’t finished') }} &rarr;</a>
+                            @endif
                         </div>
                     @else
                         <ul class="divide-y divide-slate-100 max-h-[32rem] overflow-y-auto overscroll-contain">
