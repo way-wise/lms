@@ -19,7 +19,7 @@ class CourseController extends Controller
 
         $course->load(['days' => fn ($query) => $query->withCount('resources')]);
 
-        $enrollment = $user->enrollmentFor($course);
+        $enrollment = $user->enrollIn($course);
         $enrollment?->setRelation('course', $course);
 
         return view('courses.show', [

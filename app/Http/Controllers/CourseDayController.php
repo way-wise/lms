@@ -19,19 +19,12 @@ class CourseDayController extends Controller
 
         abort_unless($course->is_published || $user->isAdmin(), 404);
 
-        $enrollment = $user->enrollmentFor($course);
+        $enrollment = $user->enrollIn($course);
         $enrollment?->setRelation('course', $course);
 
-        if (! $user->isAdmin()) {
-            if (! $enrollment) {
-                return redirect()->route('courses.show', $course)
-                    ->with('warning', 'Enroll in this course to start learning.');
-            }
-
-            if (! $enrollment->hasUnlocked($day)) {
-                return redirect()->route('courses.show', $course)
-                    ->with('warning', "Day {$day->day_number} is locked. Finish Day {$enrollment->currentDayNumber()} first.");
-            }
+        if ($enrollment && ! $enrollment->hasUnlocked($day)) {
+            return redirect()->route('courses.show', $course)
+                ->with('warning', "Day {$day->day_number} is locked. Finish Day {$enrollment->currentDayNumber()} first.");
         }
 
         $day->load('resources');

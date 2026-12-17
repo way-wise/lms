@@ -39,32 +39,69 @@ class LearnerProgressTest extends TestCase
             ->post(route('courses.days.submit', [$this->course, $dayNumber]), ['answer' => $answer]);
     }
 
-    public function test_learner_can_enroll_and_is_taken_to_day_one(): void
+    public function test_new_learners_get_access_to_every_published_course(): void
+    {
+        Course::factory()->unpublished()->create(['title' => 'Secret Draft']);
+
+        $this->post('/register', [
+            'name' => 'New Learner',
+            'email' => 'new@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee($this->course->title)
+            ->assertSee('Continue Day 1')
+            ->assertDontSee('Secret Draft');
+
+        $newLearner = User::where('email', 'new@example.com')->firstOrFail();
+        $this->assertSame([$this->course->id], $newLearner->enrollments()->pluck('course_id')->all());
+    }
+
+    public function test_courses_published_later_are_added_to_the_learners_dashboard(): void
+    {
+        $this->enroll();
+        $later = Course::factory()->unpublished()->create(['title' => 'Prompting Basics']);
+
+        $this->actingAs($this->learner)->get(route('dashboard'))->assertDontSee('Prompting Basics');
+
+        $later->update(['is_published' => true]);
+
+        $this->actingAs($this->learner)->get(route('dashboard'))->assertSee('Prompting Basics');
+        $this->assertDatabaseHas('enrollments', ['user_id' => $this->learner->id, 'course_id' => $later->id]);
+    }
+
+    public function test_learner_can_open_day_one_of_any_published_course_directly(): void
     {
         $this->actingAs($this->learner)
-            ->post(route('courses.enroll', $this->course))
-            ->assertRedirect(route('courses.days.show', [$this->course, 1]));
+            ->get(route('courses.days.show', [$this->course, 1]))
+            ->assertOk();
 
         $this->assertDatabaseHas('enrollments', ['user_id' => $this->learner->id, 'course_id' => $this->course->id]);
     }
 
-    public function test_learner_cannot_enroll_in_or_see_an_unpublished_course(): void
+    public function test_learner_cannot_see_an_unpublished_course(): void
     {
         $draft = Course::factory()->unpublished()->create();
 
-        $this->actingAs($this->learner)->post(route('courses.enroll', $draft))->assertNotFound();
         $this->actingAs($this->learner)->get(route('courses.show', $draft))->assertNotFound();
+        $this->actingAs($this->learner)->get(route('courses.days.show', [$draft, 1]))->assertNotFound();
 
         $this->assertDatabaseCount('enrollments', 0);
     }
 
-    public function test_learner_must_enroll_before_opening_a_day(): void
+    public function test_admins_preview_courses_without_being_enrolled(): void
     {
-        $this->actingAs($this->learner)
-            ->get(route('courses.days.show', [$this->course, 1]))
-            ->assertRedirect(route('courses.show', $this->course));
+        $admin = User::factory()->admin()->create();
 
-        $this->submitAnswer(1)->assertForbidden();
+        $this->actingAs($admin)->get(route('courses.days.show', [$this->course, 3]))->assertOk();
+        $this->actingAs($admin)
+            ->post(route('courses.days.submit', [$this->course, 1]), ['answer' => 'An admin trying to answer.'])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('enrollments', 0);
     }
 
     public function test_day_one_is_open_and_later_days_are_locked(): void
@@ -144,20 +181,6 @@ class LearnerProgressTest extends TestCase
 
         $this->assertNotNull($enrollment->fresh()->completed_at);
         $this->actingAs($this->learner)->get(route('dashboard'))->assertOk()->assertSee('Completed');
-    }
-
-    public function test_dashboard_shows_enrolled_and_available_courses(): void
-    {
-        $this->enroll();
-        $other = Course::factory()->create(['title' => 'Prompting Basics']);
-        Course::factory()->unpublished()->create(['title' => 'Secret Draft']);
-
-        $this->actingAs($this->learner)->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee($this->course->title)
-            ->assertSee('Continue Day 1')
-            ->assertSee($other->title)
-            ->assertDontSee('Secret Draft');
     }
 
     public function test_pdf_resources_are_only_served_once_their_day_is_unlocked(): void

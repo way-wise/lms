@@ -34,15 +34,9 @@
                                 {{ __('🎉 You have completed this course!') }}
                             </div>
                         @endif
-                    @elseif (Auth::user()->isAdmin())
+                    @else
                         <p class="text-sm text-slate-600">{{ __("You're viewing this course as an admin.") }}</p>
                         <x-link-button class="mt-4 w-full" :href="route('admin.courses.show', $course)">{{ __('Manage course') }}</x-link-button>
-                    @else
-                        <p class="text-sm text-slate-600">{{ __('Learn one day at a time. Each day has a short lesson and one question to unlock the next day.') }}</p>
-                        <form method="POST" action="{{ route('courses.enroll', $course) }}" class="mt-5">
-                            @csrf
-                            <x-primary-button class="w-full">{{ __('Enroll & start Day 1') }}</x-primary-button>
-                        </form>
                     @endif
                 </div>
             </div>
@@ -66,7 +60,7 @@
                     @php
                         $isDone = $completedDayNumbers->has($day->day_number);
                         $isCurrent = $day->day_number === $currentDayNumber;
-                        $isOpen = Auth::user()->isAdmin() || ($enrollment && ($isDone || $isCurrent));
+                        $isOpen = ! $enrollment || $isDone || $isCurrent;
                     @endphp
 
                     @if ($isOpen)

@@ -14,7 +14,7 @@ class DaySubmissionController extends Controller
      */
     public function store(StoreDaySubmissionRequest $request, Course $course, CourseDay $day): RedirectResponse
     {
-        $enrollment = $request->user()->enrollmentFor($course);
+        $enrollment = $request->user()->enrollIn($course);
 
         abort_unless($enrollment && $course->is_published, 403);
 

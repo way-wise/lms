@@ -21,7 +21,7 @@
 
         @if ($isPreview)
             <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 flex flex-wrap items-center justify-between gap-3">
-                <span>{{ __('Admin preview — this is what learners see. Answers can only be submitted by enrolled learners.') }}</span>
+                <span>{{ __('Admin preview — this is what learners see. Only learners can submit answers.') }}</span>
                 <a href="{{ route('admin.courses.days.edit', [$course, $day]) }}" class="font-semibold underline">{{ __('Edit this day') }}</a>
             </div>
         @endif

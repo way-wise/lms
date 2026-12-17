@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -10,7 +9,8 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     /**
-     * Show the learner dashboard, or send admins to the admin area.
+     * Show the learner dashboard, or send admins to the admin area. Learners
+     * are enrolled in every published course, including ones added later.
      */
     public function __invoke(Request $request): View|RedirectResponse
     {
@@ -20,22 +20,19 @@ class DashboardController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
+        $user->enrollInPublishedCourses();
+
         $enrollments = $user->enrollments()
+            ->whereHas('course', fn ($query) => $query->published())
             ->with(['course', 'submissions.courseDay:id,day_number'])
             ->latest()
             ->get();
 
         $activeEnrollments = $enrollments->reject->isCompleted()->values();
 
-        $availableCourses = Course::published()
-            ->whereNotIn('id', $enrollments->pluck('course_id'))
-            ->latest()
-            ->get();
-
         return view('dashboard', [
             'enrollments' => $enrollments,
             'continueEnrollment' => $activeEnrollments->first(),
-            'availableCourses' => $availableCourses,
             'stats' => [
                 'active' => $activeEnrollments->count(),
                 'daysCompleted' => $enrollments->sum(fn ($enrollment) => $enrollment->completedDaysCount()),

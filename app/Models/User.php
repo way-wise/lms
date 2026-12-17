@@ -55,8 +55,32 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class);
     }
 
-    public function enrollmentFor(Course $course): ?Enrollment
+    /**
+     * Every learner has access to every published course, so the enrollment
+     * is created the first time it is needed. Admins only preview courses
+     * and are never enrolled.
+     */
+    public function enrollIn(Course $course): ?Enrollment
     {
-        return $this->enrollments()->where('course_id', $course->id)->first();
+        if ($this->isAdmin() || ! $course->is_published) {
+            return null;
+        }
+
+        return $this->enrollments()->firstOrCreate(['course_id' => $course->id]);
+    }
+
+    /**
+     * Give a learner an enrollment in each published course they are not in yet.
+     */
+    public function enrollInPublishedCourses(): void
+    {
+        if ($this->isAdmin()) {
+            return;
+        }
+
+        Course::published()
+            ->whereDoesntHave('enrollments', fn ($query) => $query->where('user_id', $this->id))
+            ->pluck('id')
+            ->each(fn (int $courseId) => $this->enrollments()->firstOrCreate(['course_id' => $courseId]));
     }
 }

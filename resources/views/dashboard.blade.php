@@ -20,7 +20,7 @@
                         @if ($continueEnrollment)
                             {{ __('One lesson a day keeps you moving. Pick up right where you left off.') }}
                         @else
-                            {{ __('Ready to learn something new? Choose a course below and start with Day 1.') }}
+                            {{ __('New courses will appear here as soon as they are published.') }}
                         @endif
                     </p>
                 </div>
@@ -70,7 +70,7 @@
             <div class="flex items-end justify-between">
                 <div>
                     <h2 class="text-xl font-semibold text-slate-900">{{ __('My courses') }}</h2>
-                    <p class="text-sm text-slate-500">{{ __('Your enrolled programs and progress.') }}</p>
+                    <p class="text-sm text-slate-500">{{ __('Every published course is open to you. Learn one day at a time.') }}</p>
                 </div>
             </div>
 
@@ -79,8 +79,8 @@
                     <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
                         <x-application-logo class="h-6 w-6" />
                     </div>
-                    <p class="mt-4 font-medium text-slate-800">{{ __("You haven't enrolled in any courses yet.") }}</p>
-                    <p class="mt-1 text-sm text-slate-500">{{ __('Browse the courses below to get started.') }}</p>
+                    <p class="mt-4 font-medium text-slate-800">{{ __('No courses are available yet.') }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('Check back soon — every published course is open to you automatically.') }}</p>
                 </x-card>
             @else
                 <div class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -116,35 +116,5 @@
             @endif
         </section>
 
-        {{-- Explore --}}
-        @if ($availableCourses->isNotEmpty())
-            <section>
-                <h2 class="text-xl font-semibold text-slate-900">{{ __('Explore courses') }}</h2>
-                <p class="text-sm text-slate-500">{{ __('Programs you can join today.') }}</p>
-
-                <div class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($availableCourses as $course)
-                        <x-card class="flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
-                            <div class="h-24 bg-gradient-to-br from-indigo-500 via-indigo-400 to-sky-400 p-5">
-                                <x-badge class="bg-white/90 text-indigo-700">{{ trans_choice(':count day program|:count days program', $course->duration_days, ['count' => $course->duration_days]) }}</x-badge>
-                            </div>
-                            <div class="flex flex-1 flex-col p-6">
-                                <h3 class="font-semibold text-slate-900 leading-snug">{{ $course->title }}</h3>
-                                @if ($course->description)
-                                    <p class="mt-2 text-sm text-slate-500 line-clamp-3">{{ $course->description }}</p>
-                                @endif
-                                <div class="mt-auto pt-6 flex gap-2">
-                                    <form method="POST" action="{{ route('courses.enroll', $course) }}" class="flex-1">
-                                        @csrf
-                                        <x-primary-button class="w-full">{{ __('Enroll & start') }}</x-primary-button>
-                                    </form>
-                                    <x-link-button variant="secondary" :href="route('courses.show', $course)">{{ __('Details') }}</x-link-button>
-                                </div>
-                            </div>
-                        </x-card>
-                    @endforeach
-                </div>
-            </section>
-        @endif
     </div>
 </x-app-layout>

@@ -20,7 +20,7 @@ class DayResourceFileController extends Controller
         $day = $dayResource->courseDay()->with('course')->firstOrFail();
 
         if (! $user->isAdmin()) {
-            $enrollment = $user->enrollmentFor($day->course);
+            $enrollment = $user->enrollIn($day->course);
             $enrollment?->setRelation('course', $day->course);
 
             abort_unless($day->course->is_published && $enrollment?->hasUnlocked($day), 403);

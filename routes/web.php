@@ -6,7 +6,6 @@ use App\Http\Controllers\CourseDayController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DayResourceFileController;
 use App\Http\Controllers\DaySubmissionController;
-use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,7 +25,6 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/courses/{course}', [CourseController::class, 'show'])->name('courses.show');
-    Route::post('/courses/{course}/enroll', [EnrollmentController::class, 'store'])->name('courses.enroll');
 
     Route::scopeBindings()->group(function () {
         Route::get('/courses/{course}/days/{day:day_number}', [CourseDayController::class, 'show'])
@@ -42,6 +40,8 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
 
     Route::resource('courses', Admin\CourseController::class);
+
+    Route::resource('admins', Admin\AdminUserController::class)->only(['index', 'create', 'store']);
 
     Route::scopeBindings()->group(function () {
         Route::get('/courses/{course}/days/{day:day_number}/edit', [Admin\CourseDayController::class, 'edit'])
