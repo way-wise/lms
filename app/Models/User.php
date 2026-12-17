@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\URL;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -19,6 +20,16 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * How long an invitation link stays valid.
+     */
+    public const INVITATION_VALID_DAYS = 7;
+
+    /**
+     * A learner who answered within this many days counts as active.
+     */
+    public const ACTIVE_WITHIN_DAYS = 3;
 
     /**
      * New accounts are learners unless promoted to admin.
@@ -38,6 +49,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'invited_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
@@ -46,6 +58,26 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    /**
+     * Invited by an admin but has not set a password yet.
+     */
+    public function hasPendingInvitation(): bool
+    {
+        return $this->invited_at !== null && $this->email_verified_at === null;
+    }
+
+    /**
+     * A signed link where an invited learner sets their password.
+     */
+    public function invitationUrl(): string
+    {
+        return URL::temporarySignedRoute(
+            'invitation.show',
+            now()->addDays(self::INVITATION_VALID_DAYS),
+            ['user' => $this],
+        );
     }
 
     /**

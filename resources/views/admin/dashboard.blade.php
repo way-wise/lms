@@ -32,7 +32,79 @@
             </x-stat-card>
         </section>
 
-        <div class="grid gap-8 lg:grid-cols-5">
+        @php
+            $answersInPeriod = $dailyAnswers->sum('count');
+            $activityItems = $dailyAnswers->values()->map(fn ($point, $index) => [
+                'label' => ($index % 5 === 0 || $index === $dailyAnswers->count() - 1) ? $point['date']->format('M j') : null,
+                'value' => $point['count'],
+                'tooltip' => $point['date']->format('D, M j'),
+            ]);
+        @endphp
+
+        <div class="grid gap-8 lg:grid-cols-3">
+            <x-card class="p-6 lg:col-span-2">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h2 class="font-semibold text-slate-900">{{ __('Daily answers') }}</h2>
+                        <p class="text-sm text-slate-500">{{ __('Answers submitted per day, last :days days', ['days' => \App\Http\Controllers\Admin\DashboardController::ACTIVITY_DAYS]) }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-2xl font-semibold tabular-nums text-slate-900">{{ number_format($answersInPeriod) }}</p>
+                        <p class="text-xs text-slate-500">{{ __(':avg per day on average', ['avg' => number_format($answersInPeriod / max(1, $dailyAnswers->count()), 1)]) }}</p>
+                    </div>
+                </div>
+                <x-column-chart class="mt-6" :items="$activityItems" :caption="__('Answers submitted per day')" :label-heading="__('Date')" :value-heading="__('Answers')" />
+            </x-card>
+
+            <x-card class="p-6">
+                <h2 class="font-semibold text-slate-900">{{ __('Learner status') }}</h2>
+                <p class="text-sm text-slate-500">{{ __('Active = answered in the last :days days', ['days' => \App\Models\User::ACTIVE_WITHIN_DAYS]) }}</p>
+                <x-bar-list class="mt-6" :items="$learnerStatuses" />
+                <a href="{{ route('admin.learners.index') }}" class="mt-6 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-500">{{ __('See all learners') }} &rarr;</a>
+            </x-card>
+        </div>
+
+        @if ($progressCourse)
+            @php
+                $enrolledCount = $progressCourse->enrollments()->count();
+                $finishedCount = $dayReach->last()['count'] ?? 0;
+                $reachItems = $dayReach->map(fn ($point) => [
+                    'label' => ($point['day'] === 1 || $point['day'] % 5 === 0) ? (string) $point['day'] : null,
+                    'value' => $point['count'],
+                    'tooltip' => __('Day :day · :title', ['day' => $point['day'], 'title' => \Illuminate\Support\Str::limit($point['title'], 40)])
+                        .($enrolledCount ? ' · '.round($point['count'] / $enrolledCount * 100).'%' : ''),
+                ]);
+            @endphp
+            <x-card class="p-6">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h2 class="font-semibold text-slate-900">{{ __('How far learners get') }}</h2>
+                        <p class="text-sm text-slate-500">{{ __('Learners who have answered each day. A sharp drop shows where people get stuck.') }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-6">
+                        @if ($publishedCourses->count() > 1)
+                            <form method="GET" action="{{ route('admin.dashboard') }}">
+                                <label for="course" class="sr-only">{{ __('Course') }}</label>
+                                <select id="course" name="course" onchange="this.form.submit()" class="rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                    @foreach ($publishedCourses as $publishedCourse)
+                                        <option value="{{ $publishedCourse->id }}" @selected($publishedCourse->is($progressCourse))>{{ \Illuminate\Support\Str::limit($publishedCourse->title, 40) }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        @else
+                            <span class="text-sm text-slate-500">{{ \Illuminate\Support\Str::limit($progressCourse->title, 48) }}</span>
+                        @endif
+                        <div class="text-right">
+                            <p class="text-2xl font-semibold tabular-nums text-slate-900">{{ number_format($finishedCount) }} <span class="text-base font-normal text-slate-400">/ {{ number_format($enrolledCount) }}</span></p>
+                            <p class="text-xs text-slate-500">{{ __('finished / enrolled') }}</p>
+                        </div>
+                    </div>
+                </div>
+                <x-column-chart class="mt-6" :height="180" :items="$reachItems" :caption="__('Learners who answered each day')" :label-heading="__('Day')" :value-heading="__('Learners')" />
+            </x-card>
+        @endif
+
+        <div class="grid items-start gap-8 lg:grid-cols-5">
             <x-card class="lg:col-span-3 overflow-hidden">
                 <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
                     <h2 class="font-semibold text-slate-900">{{ __('Courses') }}</h2>

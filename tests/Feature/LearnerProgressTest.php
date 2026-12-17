@@ -43,12 +43,8 @@ class LearnerProgressTest extends TestCase
     {
         Course::factory()->unpublished()->create(['title' => 'Secret Draft']);
 
-        $this->post('/register', [
-            'name' => 'New Learner',
-            'email' => 'new@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        $newLearner = User::factory()->create();
+        $this->actingAs($newLearner);
 
         $this->get(route('dashboard'))
             ->assertOk()
@@ -56,7 +52,6 @@ class LearnerProgressTest extends TestCase
             ->assertSee('Continue Day 1')
             ->assertDontSee('Secret Draft');
 
-        $newLearner = User::where('email', 'new@example.com')->firstOrFail();
         $this->assertSame([$this->course->id], $newLearner->enrollments()->pluck('course_id')->all());
     }
 

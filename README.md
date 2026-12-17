@@ -20,7 +20,8 @@ npm install && npm run build
 php artisan serve
 ```
 
-Then open http://localhost:8000. Registered users are **learners**. The seeder creates the
+Then open http://localhost:8000. There is no public sign-up: admins add **learners** from
+Admin → Learners → Add learner, and each learner gets an email with a link to set their password. The seeder creates the
 initial **admin** account and the 30-day "AaaS 101 - Fundamentals of Agent as a Service" course.
 
 ## Seeding
@@ -32,8 +33,26 @@ initial **admin** account and the 30-day "AaaS 101 - Fundamentals of Agent as a 
 - `AaasCourseSeeder` creates the AaaS 101 course (content in `database/seeders/data/aaas-101.php`)
   and skips it if it already exists, so admin edits are never overwritten.
 
+## Email (Gmail)
+
+Invitations are sent by email. To send through Gmail, create an
+[App password](https://myaccount.google.com/apppasswords) (2-Step Verification must be on) and set:
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-account@gmail.com
+MAIL_PASSWORD="your 16-character app password"
+MAIL_FROM_ADDRESS=your-account@gmail.com
+```
+
+Locally, the default `MAIL_MAILER=log` writes emails to `storage/logs/laravel.log` instead.
+
 ## Laravel Cloud
 
+- Set the Gmail variables above in the environment's settings, and make sure `APP_URL` is the
+  site's real address.
 - Deploy command: `php artisan migrate --force && php artisan db:seed --force`
 - PDF resources are stored on the default filesystem disk. Attach a **private** Cloud Object Storage
   bucket as the environment's default disk so uploads survive deployments.

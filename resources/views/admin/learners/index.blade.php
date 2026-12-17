@@ -5,12 +5,18 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('Learners') }}</h1>
-                <p class="text-sm text-slate-500">{{ trans_choice(':count learner registered|:count learners registered', $totalLearners, ['count' => $totalLearners]) }}</p>
+                <p class="text-sm text-slate-500">{{ trans_choice(':count learner|:count learners', $totalLearners, ['count' => $totalLearners]) }}</p>
             </div>
-            <form method="GET" action="{{ route('admin.learners.index') }}" class="flex w-full sm:w-auto items-center gap-2">
-                <x-text-input name="search" type="search" class="w-full sm:w-72 text-sm" :value="$search" placeholder="{{ __('Search name or email…') }}" />
-                <x-secondary-button type="submit">{{ __('Search') }}</x-secondary-button>
-            </form>
+            <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <form method="GET" action="{{ route('admin.learners.index') }}" class="flex flex-1 items-center gap-2">
+                    <x-text-input name="search" type="search" class="w-full sm:w-64 text-sm" :value="$search" placeholder="{{ __('Search name or email…') }}" />
+                    <x-secondary-button type="submit">{{ __('Search') }}</x-secondary-button>
+                </form>
+                <x-link-button :href="route('admin.learners.create')">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                    {{ __('Add learner') }}
+                </x-link-button>
+            </div>
         </div>
     </x-slot>
 
@@ -19,6 +25,7 @@
             <span class="flex items-center gap-1.5"><x-badge tone="indigo">{{ __('Active') }}</x-badge> {{ __('answered in the last 3 days') }}</span>
             <span class="flex items-center gap-1.5"><x-badge tone="amber">{{ __('Inactive') }}</x-badge> {{ __('no answer for 3+ days') }}</span>
             <span class="flex items-center gap-1.5"><x-badge tone="slate">{{ __('Not started') }}</x-badge> {{ __('no answers yet') }}</span>
+            <span class="flex items-center gap-1.5"><x-badge tone="rose">{{ __('Invitation pending') }}</x-badge> {{ __("hasn't set a password yet") }}</span>
         </div>
 
         <x-card class="overflow-hidden">
@@ -69,7 +76,7 @@
                                         <span class="text-xs text-slate-400">{{ __("Hasn't opened a course yet") }}</span>
                                     @endforelse
                                 </td>
-                                <td class="px-6 py-4"><x-learner-status :last-activity-at="$learner->last_activity_at" :completed="$allCompleted" /></td>
+                                <td class="px-6 py-4"><x-learner-status :last-activity-at="$learner->last_activity_at" :completed="$allCompleted" :pending="$learner->hasPendingInvitation()" /></td>
                                 <td class="px-6 py-4 text-slate-600">{{ $learner->day_submissions_count }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-slate-600">
                                     {{ $learner->last_activity_at ? \Illuminate\Support\Carbon::parse($learner->last_activity_at)->diffForHumans() : '—' }}
@@ -82,7 +89,7 @@
                         @empty
                             <tr>
                                 <td colspan="7" class="px-6 py-12 text-center text-slate-500">
-                                    {{ $search !== '' ? __('No learners match “:search”.', ['search' => $search]) : __('No learners have registered yet.') }}
+                                    {{ $search !== '' ? __('No learners match “:search”.', ['search' => $search]) : __('No learners yet. Use “Add learner” to invite someone.') }}
                                 </td>
                             </tr>
                         @endforelse

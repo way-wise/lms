@@ -41,17 +41,4 @@ class AdminAccessTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
     }
-
-    public function test_new_registrations_are_learners(): void
-    {
-        $this->post('/register', [
-            'name' => 'New Learner',
-            'email' => 'learner@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
-
-        $this->assertFalse(User::where('email', 'learner@example.com')->firstOrFail()->isAdmin());
-        $this->get(route('dashboard'))->assertOk()->assertSee('My courses');
-    }
 }

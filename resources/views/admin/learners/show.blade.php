@@ -10,7 +10,7 @@
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $learner->name }}</h1>
-                    <x-learner-status :last-activity-at="$lastActivityAt" :completed="$learner->enrollments->isNotEmpty() && $learner->enrollments->every->isCompleted()" />
+                    <x-learner-status :last-activity-at="$lastActivityAt" :completed="$learner->enrollments->isNotEmpty() && $learner->enrollments->every->isCompleted()" :pending="$learner->hasPendingInvitation()" />
                 </div>
                 <p class="text-sm text-slate-500">
                     {{ $learner->email }} · {{ __('Joined :date', ['date' => $learner->created_at->format('M j, Y')]) }}
@@ -21,6 +21,19 @@
     </x-slot>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+        @if ($learner->hasPendingInvitation())
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4">
+                <div class="text-sm text-rose-800">
+                    <p class="font-semibold">{{ __('Invitation pending') }}</p>
+                    <p>{{ __('Invited :time. The learner has not set a password yet. Links expire after :days days.', ['time' => $learner->invited_at->diffForHumans(), 'days' => \App\Models\User::INVITATION_VALID_DAYS]) }}</p>
+                </div>
+                <form method="POST" action="{{ route('admin.learners.invitation', $learner) }}">
+                    @csrf
+                    <x-secondary-button type="submit">{{ __('Resend invitation') }}</x-secondary-button>
+                </form>
+            </div>
+        @endif
+
         @forelse ($learner->enrollments as $enrollment)
             @php
                 $course = $enrollment->course;
@@ -90,7 +103,7 @@
             </section>
         @empty
             <x-card class="border-dashed p-10 text-center text-sm text-slate-500">
-                {{ __("This learner hasn't opened a course yet.") }}
+                {{ $learner->hasPendingInvitation() ? __('Courses will appear here once the learner activates their account.') : __("This learner hasn't opened a course yet.") }}
             </x-card>
         @endforelse
     </div>
