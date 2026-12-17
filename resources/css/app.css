@@ -1,3 +1,62 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+[x-cloak] {
+    display: none !important;
+}
+
+@layer components {
+    .rich-text {
+        @apply text-slate-700 leading-relaxed;
+    }
+
+    .rich-text > * + * {
+        @apply mt-4;
+    }
+
+    .rich-text h2 {
+        @apply text-xl font-semibold text-slate-900 mt-6;
+    }
+
+    .rich-text h3 {
+        @apply text-lg font-semibold text-slate-900 mt-6;
+    }
+
+    .rich-text h4 {
+        @apply font-semibold text-slate-900 mt-4;
+    }
+
+    .rich-text ul {
+        @apply list-disc pl-6 space-y-1.5;
+    }
+
+    .rich-text ol {
+        @apply list-decimal pl-6 space-y-1.5;
+    }
+
+    .rich-text a {
+        @apply text-indigo-600 underline underline-offset-2 hover:text-indigo-500;
+    }
+
+    .rich-text strong,
+    .rich-text b {
+        @apply font-semibold text-slate-900;
+    }
+
+    .rich-text blockquote {
+        @apply border-l-4 border-indigo-200 bg-indigo-50/60 rounded-r-xl px-4 py-3 text-slate-700 italic;
+    }
+
+    .rich-text code {
+        @apply rounded bg-slate-100 px-1.5 py-0.5 text-sm text-slate-800;
+    }
+
+    .rich-text pre {
+        @apply rounded-xl bg-slate-900 p-4 text-sm text-slate-100 overflow-x-auto;
+    }
+
+    .rich-text hr {
+        @apply border-slate-200;
+    }
+}
