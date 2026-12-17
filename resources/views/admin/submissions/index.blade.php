@@ -26,7 +26,7 @@
                             {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($submission->enrollment->user->name, 0, 1)) }}
                         </span>
                         <div>
-                            <p class="font-medium text-slate-900">{{ $submission->enrollment->user->name }}</p>
+                            <a href="{{ route('admin.learners.show', $submission->enrollment->user) }}" class="font-medium text-slate-900 hover:text-indigo-600">{{ $submission->enrollment->user->name }}</a>
                             <p class="text-xs text-slate-500">{{ $submission->enrollment->user->email }}</p>
                         </div>
                     </div>

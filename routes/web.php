@@ -43,6 +43,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     Route::resource('admins', Admin\AdminUserController::class)->only(['index', 'create', 'store']);
 
+    Route::get('/learners', [Admin\LearnerController::class, 'index'])->name('learners.index');
+    Route::get('/learners/{learner}', [Admin\LearnerController::class, 'show'])->name('learners.show');
+
     Route::scopeBindings()->group(function () {
         Route::get('/courses/{course}/days/{day:day_number}/edit', [Admin\CourseDayController::class, 'edit'])
             ->name('courses.days.edit');

@@ -22,6 +22,9 @@
                         <x-nav-link :href="route('admin.courses.index')" :active="request()->routeIs('admin.courses.*') || request()->routeIs('admin.resources.*')">
                             {{ __('Courses') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.learners.index')" :active="request()->routeIs('admin.learners.*')">
+                            {{ __('Learners') }}
+                        </x-nav-link>
                         <x-nav-link :href="route('admin.admins.index')" :active="request()->routeIs('admin.admins.*')">
                             {{ __('Admins') }}
                         </x-nav-link>
@@ -92,6 +95,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.courses.index')" :active="request()->routeIs('admin.courses.*')">
                     {{ __('Courses') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.learners.index')" :active="request()->routeIs('admin.learners.*')">
+                    {{ __('Learners') }}
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.admins.index')" :active="request()->routeIs('admin.admins.*')">
                     {{ __('Admins') }}
