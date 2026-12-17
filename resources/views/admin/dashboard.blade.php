@@ -129,7 +129,7 @@
                 <div class="border-b border-slate-100 px-6 py-4">
                     <h2 class="font-semibold text-slate-900">{{ __('Recent answers') }}</h2>
                 </div>
-                <ul class="divide-y divide-slate-100">
+                <ul class="max-h-[26rem] overflow-y-auto overscroll-contain divide-y divide-slate-100">
                     @forelse ($recentSubmissions as $submission)
                         <li class="px-6 py-4">
                             <div class="flex items-center justify-between gap-2">

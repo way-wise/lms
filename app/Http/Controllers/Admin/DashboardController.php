@@ -42,7 +42,7 @@ class DashboardController extends Controller
             'courses' => Course::withCount(['enrollments', 'days'])->latest()->take(5)->get(),
             'recentSubmissions' => DaySubmission::with(['enrollment.user', 'courseDay.course'])
                 ->latest()
-                ->take(8)
+                ->take(30)
                 ->get(),
         ]);
     }

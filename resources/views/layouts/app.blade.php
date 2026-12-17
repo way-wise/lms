@@ -28,7 +28,7 @@
             @endisset
 
             <!-- Page Content -->
-            <main class="pb-16">
+            <main class="relative isolate z-0 pb-16">
                 <x-flash-status />
 
                 {{ $slot }}
