@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\DayResource;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\ResourceType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -192,5 +193,28 @@ class LearnerProgressTest extends TestCase
         $this->actingAs($this->learner)->get(route('resources.file', $pdf))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_rich_text_and_pdf_resources_can_be_listened_to(): void
+    {
+        $this->enroll();
+        $dayOne = $this->course->days()->where('day_number', 1)->firstOrFail();
+        DayResource::factory()->create(['course_day_id' => $dayOne->id, 'title' => 'Reading notes']);
+        $pdf = DayResource::factory()->pdf()->create(['course_day_id' => $dayOne->id, 'position' => 2]);
+        DayResource::factory()->create([
+            'course_day_id' => $dayOne->id,
+            'type' => ResourceType::Youtube,
+            'body' => null,
+            'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'position' => 3,
+        ]);
+
+        $response = $this->actingAs($this->learner)
+            ->get(route('courses.days.show', [$this->course, 1]))
+            ->assertOk();
+
+        $this->assertSame(2, substr_count($response->getContent(), 'x-data="readAloud"'));
+        $this->assertSame(1, substr_count($response->getContent(), 'data-pdf-viewer'));
+        $response->assertSee(str_replace('/', '\\/', route('resources.file', $pdf)), false);
     }
 }

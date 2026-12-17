@@ -26,9 +26,9 @@
             </div>
         @endif
 
-        <div class="mt-6 grid gap-8 lg:grid-cols-12">
+        <div class="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
             {{-- Lesson --}}
-            <div class="lg:col-span-8 space-y-6">
+            <div class="min-w-0 lg:col-span-8 space-y-6">
                 <header>
                     <div class="flex flex-wrap items-center gap-2">
                         <x-badge tone="indigo">{{ __('Day :day of :total', ['day' => $day->day_number, 'total' => $totalDays]) }}</x-badge>
@@ -40,18 +40,28 @@
                 </header>
 
                 @forelse ($day->resources as $resource)
-                    <x-card class="overflow-hidden">
+                    @php
+                        $canListen = in_array($resource->type, [\App\ResourceType::RichText, \App\ResourceType::Pdf], true);
+                    @endphp
+                    <x-card class="overflow-clip" x-data="{{ $canListen ? 'readAloud' : '' }}">
                         <div class="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
                             <x-resource-icon :type="$resource->type" />
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <p class="text-xs font-medium uppercase tracking-wider text-slate-400">{{ $resource->type->label() }}</p>
                                 <h2 class="font-semibold text-slate-900 truncate">{{ $resource->title }}</h2>
                             </div>
+                            @if ($canListen)
+                                <x-read-aloud-button />
+                            @endif
                         </div>
+
+                        @if ($canListen)
+                            <x-read-aloud-player />
+                        @endif
 
                         @switch($resource->type)
                             @case(\App\ResourceType::RichText)
-                                <div class="rich-text px-6 py-6">{!! $resource->body !!}</div>
+                                <div class="rich-text px-6 py-6" x-ref="content">{!! $resource->body !!}</div>
                                 @break
 
                             @case(\App\ResourceType::Youtube)
@@ -66,7 +76,21 @@
 
                             @case(\App\ResourceType::Pdf)
                                 <div class="p-4 sm:p-6 space-y-4">
-                                    <iframe class="hidden sm:block h-[70vh] w-full rounded-xl border border-slate-200" src="{{ route('resources.file', $resource) }}" title="{{ $resource->title }}"></iframe>
+                                    <div x-ref="content">
+                                        <div data-pdf-viewer x-data="pdfViewer(@js(route('resources.file', $resource)))">
+                                            <div x-ref="scroller" data-read-scroller class="h-[70vh] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-slate-100 p-3 sm:p-4"
+                                                 role="document" aria-label="{{ $resource->title }}">
+                                                <div x-ref="pages"></div>
+                                                <div x-show="status === 'loading'" data-read-skip class="flex h-full items-center justify-center gap-2 text-sm text-slate-500">
+                                                    <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z" /></svg>
+                                                    {{ __('Loading PDF…') }}
+                                                </div>
+                                                <div x-show="status === 'error'" x-cloak data-read-skip class="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">
+                                                    {{ __('This PDF could not be shown here. Use “Open PDF” to view it.') }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
                                         <span class="text-sm text-slate-600 truncate">{{ $resource->file_name }}</span>
                                         <x-link-button variant="soft" :href="route('resources.file', $resource)" target="_blank" rel="noopener">{{ __('Open PDF') }}</x-link-button>
@@ -169,7 +193,7 @@
             </div>
 
             {{-- Sidebar --}}
-            <aside class="lg:col-span-4">
+            <aside class="min-w-0 lg:col-span-4">
                 <div class="lg:sticky lg:top-24 space-y-4">
                     @if ($enrollment)
                         <x-card class="p-5">

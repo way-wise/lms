@@ -1,4 +1,9 @@
 import Alpine from 'alpinejs';
+import pdfViewer from './pdf-viewer';
+import readAloud from './read-aloud';
+
+Alpine.data('readAloud', readAloud);
+Alpine.data('pdfViewer', pdfViewer);
 
 /**
  * A small, dependency-free rich text editor. The HTML it produces is
