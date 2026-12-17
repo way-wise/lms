@@ -9,9 +9,7 @@ use App\Http\Controllers\DaySubmissionController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', fn () => redirect()->route('login'));
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])
