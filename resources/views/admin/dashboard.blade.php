@@ -60,7 +60,10 @@
                 <h2 class="font-semibold text-slate-900">{{ __('Learner status') }}</h2>
                 <p class="text-sm text-slate-500">{{ __('Active = answered in the last :days days', ['days' => \App\Models\User::ACTIVE_WITHIN_DAYS]) }}</p>
                 <x-bar-list class="mt-6" :items="$learnerStatuses" />
-                <a href="{{ route('admin.learners.index') }}" class="mt-6 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-500">{{ __('See all learners') }} &rarr;</a>
+                <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
+                    <a href="{{ route('admin.learners.index') }}" class="text-indigo-600 hover:text-indigo-500">{{ __('See all learners') }} &rarr;</a>
+                    <a href="{{ route('admin.reminders.create') }}" class="text-amber-700 hover:text-amber-600">{{ __('Remind lagging learners') }} &rarr;</a>
+                </div>
             </x-card>
         </div>
 

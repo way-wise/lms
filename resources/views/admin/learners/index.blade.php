@@ -12,6 +12,10 @@
                     <x-text-input name="search" type="search" class="w-full sm:w-64 text-sm" :value="$search" placeholder="{{ __('Search name or email…') }}" />
                     <x-secondary-button type="submit">{{ __('Search') }}</x-secondary-button>
                 </form>
+                <x-link-button variant="secondary" :href="route('admin.reminders.create')">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" /></svg>
+                    {{ __('Remind lagging') }}
+                </x-link-button>
                 <x-link-button :href="route('admin.learners.create')">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     {{ __('Add learner') }}

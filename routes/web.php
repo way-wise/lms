@@ -47,6 +47,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/learners/{learner}', [Admin\LearnerController::class, 'show'])->name('learners.show');
     Route::post('/learners/{learner}/invitation', [Admin\LearnerController::class, 'resendInvitation'])->name('learners.invitation');
 
+    Route::get('/reminders', [Admin\ReminderController::class, 'create'])->name('reminders.create');
+    Route::post('/reminders', [Admin\ReminderController::class, 'store'])->name('reminders.store');
+
     Route::scopeBindings()->group(function () {
         Route::get('/courses/{course}/days/{day:day_number}/edit', [Admin\CourseDayController::class, 'edit'])
             ->name('courses.days.edit');
